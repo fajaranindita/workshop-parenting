@@ -1,5 +1,5 @@
 /* Landing page — dirender dari data `publik` (isi teks diatur di dashboard, tab Landing Page) */
-window.LANDING_VERSI = '2026.11.28.3';
+window.LANDING_VERSI = '2026.12.03';
 (function () {
   'use strict';
   var A = window.App;

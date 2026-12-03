@@ -1,5 +1,5 @@
 /* Dashboard panitia */
-window.ADMIN_VERSI = '2026.11.28.3';
+window.ADMIN_VERSI = '2026.12.03';
 (function () {
   'use strict';
   var A = App, $ = A.$, $$ = A.$$, esc = A.esc;
@@ -583,6 +583,7 @@ window.ADMIN_VERSI = '2026.11.28.3';
   function otoTutup(acara) { return geserTanggal(acara, 0, -3, '23:59'); }
 
   function renderPengaturan() {
+    S.belumDisimpan = false;
     var c = S.pengaturan.config, t = S.pengaturan.terpakai;
     var f = function (k, label, tipe, attr, hint) {
       return '<label for="c_' + k + '">' + label + '</label><input id="c_' + k + '" data-k="' + k + '" type="' + (tipe || 'text') + '" value="' + esc(c[k]) + '" ' + (attr || '') + '>' + (hint ? '<div class="hint">' + hint + '</div>' : '');
@@ -829,6 +830,7 @@ window.ADMIN_VERSI = '2026.11.28.3';
   }
 
   function renderLanding() {
+    S.belumDisimpan = false;
     var L = S.landing.landing;
     var teks = function (jalur, label, hint, panjang) {
       var v = ambilJalur(L, jalur) || '';
@@ -1102,6 +1104,7 @@ window.ADMIN_VERSI = '2026.11.28.3';
   }
 
   function renderAturSponsor() {
+    S.belumDisimpan = false;
     var P = S.sp.atur.sponsor;
     var teks = function (jalur, label, hint, panjang) {
       var v = ambilJalur(P, jalur) || '';
@@ -1293,6 +1296,16 @@ window.ADMIN_VERSI = '2026.11.28.3';
     });
   }
 
+  // ---------------- Pembaruan otomatis versi ----------------
+  // Dashboard boleh memuat versi baru sendiri, kecuali ada jendela detail terbuka atau isian pengaturan belum disimpan
+  S.belumDisimpan = false;
+  ['#tPengaturan', '#tLanding', '#spAtur'].forEach(function (sel) {
+    var el = $(sel);
+    var tandai = function (e) { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) S.belumDisimpan = true; };
+    if (el) { el.addEventListener('input', tandai); el.addEventListener('change', tandai); }
+  });
+  A.aturSibuk(function () { return $('#modal').classList.contains('tampil') || S.belumDisimpan; });
+
   // ---------------- Mode pemeliharaan ----------------
   function renderBannerPemeliharaan() {
     var el = $('#bannerPemeliharaan'), aktif = S.pemeliharaan && S.pemeliharaan.aktif;
@@ -1311,6 +1324,7 @@ window.ADMIN_VERSI = '2026.11.28.3';
     if (pesan !== null && pesan !== undefined) data.pesan = pesan;
     return apiA('setPemeliharaan', data).then(function (r) {
       S.pemeliharaan = r.pemeliharaan; renderBannerPemeliharaan();
+      if (!aktif) setTimeout(A.cekVersi, 1500); // pembaruan selesai: pindah ke versi baru bila ada
       A.toast(aktif ? 'Mode pemeliharaan dinyalakan. Pengunjung melihat layar pembaruan paling lambat 30 detik lagi.' : 'Mode pemeliharaan dimatikan. Situs kembali normal.');
       if ($('#modal').classList.contains('tampil') && $('#pmPesan')) tutupModal();
     }).catch(function (e) { A.toast(e.message, true); if (btn) btn.disabled = false; });

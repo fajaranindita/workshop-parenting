@@ -655,3 +655,10 @@ code { background: var(--primary-soft); padding: 1px 5px; border-radius: 4px; fo
 .banner-pemeliharaan-admin { background: var(--danger); color: #fff; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: center; font-weight: 600; }
 .banner-pemeliharaan-admin .btn { background: #fff; color: var(--danger); }
 .banner-pemeliharaan-admin[hidden] { display: none; }
+
+/* Pembaruan otomatis versi situs */
+.layar-memperbarui { position: fixed; inset: 0; z-index: 1500; background: rgba(255, 248, 236, .96); display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; font-weight: 700; font-size: 1.15rem; color: #0B3B24; }
+.putar-memperbarui { width: 40px; height: 40px; border-radius: 50%; border: 4px solid #E6DCC8; border-top-color: #0B3B24; animation: putarMemperbarui .9s linear infinite; }
+@keyframes putarMemperbarui { to { transform: rotate(360deg); } }
+.bilah-versi-baru { position: sticky; top: 0; z-index: 70; background: #0B3B24; color: #FFF8EC; padding: 8px 14px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; font-weight: 600; font-size: .95rem; }
+.bilah-versi-baru .btn { background: #F2B705; color: #0B3B24; border: 0; }

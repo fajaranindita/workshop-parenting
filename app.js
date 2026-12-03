@@ -45,6 +45,65 @@
     });
   }
 
+  // ---------- Versi baru situs (pembaruan otomatis) ----------
+  // Halaman yang sedang terbuka mengecek versi.json: jika situs sudah diperbarui, halaman memuat
+  // versi baru sendiri. Tidak dimuat ulang paksa saat pengguna sedang mengisi sesuatu: cukup bilah.
+  // Mode per halaman: <html data-versi-mode="pengunjung|admin|checkin"> (bawaan: pengunjung).
+  var pantau = { mode: 'pengunjung', sibuk: null, disentuh: false, terakhir: 0, mulai: false };
+  function bandingVersi(a, b) {
+    var x = String(a).split('.'), y = String(b).split('.');
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      var d = (+x[i] || 0) - (+y[i] || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+  function sedangSibuk() {
+    if (pantau.mode === 'checkin') return true;
+    if (pantau.sibuk && pantau.sibuk()) return true;
+    return pantau.mode === 'pengunjung' && pantau.disentuh;
+  }
+  function layarMemperbarui() {
+    var d = document.createElement('div'); d.className = 'layar-memperbarui';
+    d.innerHTML = '<div class="putar-memperbarui"></div><div>Memperbarui ke versi terbaru…</div>';
+    document.body.appendChild(d);
+  }
+  function bilahVersiBaru() {
+    if (document.getElementById('bilahVersiBaru')) return;
+    var b = document.createElement('div'); b.id = 'bilahVersiBaru'; b.className = 'bilah-versi-baru'; b.setAttribute('role', 'status');
+    b.innerHTML = '<span>Versi baru situs tersedia.</span><button type="button" class="btn kecil">Muat ulang</button>';
+    b.querySelector('button').addEventListener('click', function () { location.reload(); });
+    document.body.insertBefore(b, document.body.firstChild);
+  }
+  function cekVersi(paksa) {
+    if (window.WS_TIDAK_SINKRON || !window.fetch || navigator.onLine === false) return;
+    var now = Date.now();
+    if (!paksa && now - pantau.terakhir < 60000) return;
+    pantau.terakhir = now;
+    fetch('versi.json?t=' + now, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.versi || bandingVersi(j.versi, App.VERSI) <= 0) return;
+      var K = 'ws_perbarui_' + j.versi, n = 0;
+      try { n = +sessionStorage.getItem(K) || 0; } catch (e) { }
+      if (n >= 2 || sedangSibuk()) return bilahVersiBaru();
+      try { sessionStorage.setItem(K, String(n + 1)); } catch (e) { }
+      layarMemperbarui();
+      setTimeout(function () { location.reload(); }, 1500);
+    }).catch(function () { });
+  }
+  function mulaiPantauVersi() {
+    if (pantau.mulai) return;
+    pantau.mulai = true;
+    pantau.mode = document.documentElement.getAttribute('data-versi-mode') || 'pengunjung';
+    // Pengunjung yang sudah mengetik/memilih sesuatu dianggap sibuk (isiannya tidak boleh hilang)
+    var tandai = function (e) { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) pantau.disentuh = true; };
+    document.addEventListener('input', tandai, true);
+    document.addEventListener('change', tandai, true);
+    setTimeout(function () { cekVersi(true); }, 2500);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) cekVersi(false); });
+    setInterval(function () { if (!document.hidden) cekVersi(true); }, 600000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulaiPantauVersi); else setTimeout(mulaiPantauVersi, 0);
+
   // ---------- Mode pemeliharaan ----------
   var cekUlangPemeliharaan = null;
   function aturPemeliharaan(info, acara) {
@@ -325,12 +384,13 @@
   function badgeVip(p) { return p && p.vip ? ' <span class="badge vip">' + esc(labelVip) + '</span>' : ''; }
 
   window.App = {
-    VERSI: '2026.11.28.3', // naikkan bersama semua halaman setiap rilis
+    VERSI: '2026.12.03', // naikkan bersama semua halaman setiap rilis
 
     api: api, rupiah: rupiah, keDate: keDate, fmtTanggal: fmtTanggal, fmtJam: fmtJam, fmtWaktu: fmtWaktu,
     esc: esc, formatKet: formatKet, param: param, $: $, $$: $$, toast: toast, salin: salin, badge: badge, LABEL_STATUS: LABEL_STATUS,
     halaman: halaman, linkWA: linkWA, simpan: simpan, ambil: ambil, hapus: hapus, siapkanFile: siapkanFile, jenisFile: jenisFile,
     muatSkrip: muatSkrip, infoPerangkat: infoPerangkat, dalamAplikasi: dalamAplikasi,
+    aturSibuk: function (fn) { pantau.sibuk = fn; }, cekVersi: function () { cekVersi(true); }, bandingVersi: bandingVersi,
     hitungMundur: hitungMundur, memuat: memuat, csv: csv, unduh: unduh,
     setLabelVip: setLabelVip, teksVip: teksVip,
     labelAnggota: labelAnggota, LABEL_JK: LABEL_JK, daftarOrang: daftarOrang, ringkasJK: ringkasJK, teksAnggota: teksAnggota, badgeVip: badgeVip
